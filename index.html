@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Empenho de VTR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1600px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    h2 {
+      color: #2c3e50;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 20px;
+      cursor: pointer;
+      background: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    button:hover { background: #0d47a1; transform: translateY(-2px); }
+    button.danger { background: #d32f2f; }
+    button.danger:hover { background: #b71c1c; }
+    button.success { background: #388e3c; }
+    button.success:hover { background: #2e7d32; }
+    .table-container {
+      overflow-x: auto;
+      margin-bottom: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      max-height: 60vh;
+      overflow-y: auto;
+      position: relative;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      table-layout: fixed;
+    }
+    th {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 8px;
+      text-align: center;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-right: 1px solid rgba(255,255,255,0.2);
+      user-select: none;
+      position: relative;
+    }
+    th .resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 5px;
+      height: 100%;
+      cursor: col-resize;
+      user-select: none;
+      background: transparent;
+    }
+    th .resizer:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    td {
+      border: 1px solid #e0e0e0;
+      padding: 8px;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    tr:hover { background: #f5f5f5; }
+    select, input {
+      padding: 6px;
+      width: 100%;
+      border: 2px solid #e0e0e0;
+      border-radius: 4px;
+      font-size: 14px;
+      transition: border 0.3s;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #1976d2;
+    }
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: 'Courier New', monospace;
+      resize: vertical;
+      min-height: 200px;
+    }
+    textarea:focus {
+      outline: none;
+      border-color: #1976d2;
+    }
+    .painel {
+      margin-top: 20px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .painel h3 {
+      color: #2c3e50;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 15px;
+    }
+    .card {
+      background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: bold;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: transform 0.3s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .card-unidade {
+      background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+      align-items: flex-start;
+      text-align: left;
+    }
+    .tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin: 3px;
+      font-size: 0.8em;
+      color: white;
+      font-weight: 600;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      white-space: normal;
+    }
+    .section-title {
+      font-weight: bold;
+      margin-top: 10px;
+      color: #424242;
+      font-size: 0.9em;
+    }
+    .delete-btn {
+      background: #d32f2f;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .delete-btn:hover { background: #b71c1c; }
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .stat-box h4 { font-size: 14px; margin-bottom: 8px; opacity: 0.9; }
+    .stat-box .number { font-size: 32px; font-weight: bold; }
+    .filter-section {
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .filter-section h4 { margin-bottom: 10px; color: #2c3e50; }
+    .filter-options {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-options select {
+      flex: 1;
+      min-width: 200px;
+    }
+    .modal-overlay {
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      width: 100%; 
+      height: 100%; 
+      background: rgba(0,0,0,0.6); 
+      z-index: 1000; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+    }
+    .modal-content {
+      background:white; 
+      padding:30px; 
+      border-radius:12px; 
+      max-width:700px; 
+      width:90%;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-content h3 {
+      margin-top:0;
+      color: #1976d2;
+      margin-bottom: 20px;
+    }
+    .vtr-input-container {
+      position: relative;
+      width: 100%;
+    }
+    .vtr-suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 2px solid #1976d2;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 100;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    .vtr-suggestion-item {
+      padding: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 13px;
+    }
+    .vtr-suggestion-item:hover {
+      background: #e3f2fd;
+    }
+    .vtr-suggestion-item strong {
+      color: #1976d2;
+    }
+    .vtr-list {
+      margin-top: 20px;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .vtr-item {
+      padding: 12px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      transition: background 0.2s;
+    }
+    .vtr-item:hover {
+      background: #f5f5f5;
+    }
+    .vtr-item:last-child {
+      border-bottom: none;
+    }
+    .vtr-info {
+      flex: 1;
+    }
+    .vtr-info strong {
+      color: #1976d2;
+      font-size: 16px;
+    }
+    .vtr-info small {
+      display: block;
+      color: #666;
+      margin-top: 4px;
+    }
+    .btn-small {
+      padding: 4px 8px;
+      font-size: 12px;
+      margin-left: 5px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #424242;
+    }
+    .import-result {
+      margin-top: 15px;
+      padding: 15px;
+      background: #e8f5e9;
+      border-left: 4px solid #4caf50;
+      border-radius: 4px;
+    }
+    .import-error {
+      background: #ffebee;
+      border-left-color: #f44336;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h2>
+    <span>🚓</span>
+    Sistema de Controle de Empenho de VTR
+  </h2>
+  <div class="stats-summary">
+    <div class="stat-box">
+      <h4>Total de Registros</h4>
+      <div class="number" id="totalRegistros">0</div>
+    </div>
+    <div class="stat-box" style="background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%);">
+      <h4>VTRs Ativas</h4>
+      <div class="number" id="totalVtrs">0</div>
+    </div>
+    <div class="stat-box" style="background: linear-gradient(135deg, #ff9800 0%, #ffa726 100%);">
+      <h4>Unidades Ativas</h4>
+      <div class="number" id="totalUnidades">0</div>
+    </div>
+  </div>
+  <div class="filter-section">
+    <h4>🔍 Filtros</h4>
+    <div class="filter-options">
+      <select id="filtroUnidade" onchange="aplicarFiltros()">
+        <option value="">Todas as Unidades</option>
+      </select>
+      <select id="filtroEmpenho" onchange="aplicarFiltros()">
+        <option value="">Todos os Empenhos</option>
+      </select>
+      <button onclick="limparFiltros()">Limpar Filtros</button>
+    </div>
+  </div>
+  <div class="controls">
+    <button onclick="addRow()">➕ Adicionar Registro</button>
+    <button class="success" onclick="exportarDados()">📥 Exportar CSV</button>
+    <button class="danger" onclick="limparTudo()">🗑️ Limpar Tudo</button>
+    <button style="background:#9c27b0" onclick="mostrarModalUnidade()">➕ Adicionar Unidade</button>
+    <button style="background:#ff6f00" onclick="mostrarModalEmpenho()">➕ Adicionar Empenho (J)</button>
+    <button style="background:#00897b" onclick="mostrarModalGerenciarVTR()">🚗 Gerenciar VTRs</button>
+    <button style="background:#e91e63" onclick="mostrarModalImportarVTR()">📋 Importar Lista VTRs</button>
+  </div>
+  <!-- Modal Unidade -->
+  <div id="modalUnidade" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <h3>➕ Adicionar Nova Unidade</h3>
+      <input type="text" id="novaUnidade" placeholder="Nome da Unidade" style="width:100%; padding:10px; margin:10px 0; font-size:16px;">
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="adicionarUnidade()" style="flex:1;">Adicionar</button>
+        <button onclick="fecharModalUnidade()" class="danger" style="flex:1;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+  <!-- Modal Empenho -->
+  <div id="modalEmpenho" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <h3>➕ Adicionar Novo Empenho (J)</h3>
+      <input type="text" id="novoEmpenhoCodigo" placeholder="Código (ex: J16)" style="width:100%; padding:10px; margin:10px 0; font-size:16px;">
+      <input type="text" id="novoEmpenhoDescricao" placeholder="Descrição do Empenho" style="width:100%; padding:10px; margin:10px 0; font-size:16px;">
+      <label for="novoEmpenhoColor" style="display:block; margin-top:10px; font-weight:bold;">Cor da Tag:</label>
+      <input type="color" id="novoEmpenhoColor" value="#1976d2" style="width:100%; padding:5px; margin:10px 0; height:50px;">
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="adicionarEmpenho()" style="flex:1;">Adicionar</button>
+        <button onclick="fecharModalEmpenho()" class="danger" style="flex:1;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+  <!-- Modal Gerenciar VTR -->
+  <div id="modalGerenciarVTR" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <h3>🚗 Gerenciar VTRs por Unidade</h3>
+      <div class="form-group">
+        <label>Selecione a Unidade:</label>
+        <select id="selectUnidadeVTR" onchange="carregarVTRsUnidade()" style="padding:10px; font-size:16px;">
+          <option value="">Escolha uma unidade...</option>
+        </select>
+      </div>
+      <div id="addVTRForm" style="display:none;">
+        <hr style="margin: 20px 0; border: none; border-top: 2px solid #e0e0e0;">
+        <h4 style="color: #1976d2; margin-bottom: 15px;">➕ Adicionar Nova VTR</h4>
+        <div class="form-group">
+          <label>Código da VTR:</label>
+          <input type="text" id="novoVTRCodigo" placeholder="Ex: 1234" style="padding:10px; font-size:16px;">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Serviço:</label>
+          <select id="novoVTRTipo" style="padding:10px; font-size:16px;">
+            <option value="ORDINÁRIO">ORDINÁRIO</option>
+            <option value="SEG">SEG</option>
+            <option value="REFORÇO">REFORÇO</option>
+            <option value="POG">POG</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Descrição Adicional (Opcional):</label>
+          <input type="text" id="novoVTRDescricao" placeholder="Ex: 1SGT ESCOCIO - ATÉ 23H" style="padding:10px; font-size:16px;">
+        </div>
+        <button onclick="adicionarVTR()" style="width:100%; margin-bottom:15px;">➕ Adicionar VTR</button>
+        <hr style="margin: 20px 0; border: none; border-top: 2px solid #e0e0e0;">
+        <h4 style="color: #424242; margin-bottom: 10px;">📋 VTRs Cadastradas:</h4>
+        <div id="listaVTRs" class="vtr-list">
+          <p style="text-align:center; padding:20px; color:#999;">Nenhuma VTR cadastrada</p>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="fecharModalGerenciarVTR()" class="danger" style="flex:1;">Fechar</button>
+      </div>
+    </div>
+  </div>
+  <!-- Modal Importar VTRs -->
+  <div id="modalImportarVTR" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <h3>📋 Importar Lista de VTRs</h3>
+      <p style="margin-bottom:15px; color:#666;">Cole a lista de VTRs no formato:</p>
+      <pre style="background:#f5f5f5; padding:10px; border-radius:4px; font-size:12px; overflow-x:auto;">2 CICOM
+VTR 1337 - SERVIÇO DE SEG
+VTR 1099 - SERVIÇO DE ORDINARIO - FAÇO A DIGITAÇÃO DESSE JEITO</pre>
+      <div class="form-group">
+        <label>Cole a Lista Aqui:</label>
+        <textarea id="importTextArea" placeholder="Cole aqui a lista de VTRs..."></textarea>
+      </div>
+      <div id="importResult"></div>
+      <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="processarImportacao()" class="success" style="flex:1;">🔄 Processar e Importar</button>
+        <button onclick="fecharModalImportarVTR()" class="danger" style="flex:1;">Fechar</button>
+      </div>
+    </div>
+  </div>
+  <div class="table-container">
+    <table id="empenhoTable">
+      <thead>
+        <tr>
+          <th style="width: 140px;">Unidade<div class="resizer"></div></th>
+          <th style="width: 100px;">VTR<div class="resizer"></div></th>
+          <th style="width: 120px;">Tipo Serviço<div class="resizer"></div></th>
+          <th style="width: 180px;">Empenho<div class="resizer"></div></th>
+          <th style="width: 140px;">Horário Início<div class="resizer"></div></th>
+          <th style="width: 140px;">Horário Fim<div class="resizer"></div></th>
+          <th style="width: 130px;">Tempo Decorrido<div class="resizer"></div></th>
+          <th style="width: 120px;">Duração Total<div class="resizer"></div></th>
+          <th style="width: 90px;">Último J<div class="resizer"></div></th>
+          <th style="width: 120px;">Protocolo<div class="resizer"></div></th>
+          <th style="width: 120px;">Natureza<div class="resizer"></div></th>
+          <th style="width: 80px;">Ações</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="painel">
+    <h3><span>📊</span> Painel de Contagem por Empenho</h3>
+    <div class="grid" id="contagemGrid"></div>
+  </div>
+  <div class="painel">
+    <h3><span>📌</span> Estatística por Unidade</h3>
+    <div class="grid" id="unidadeGrid"></div>
+  </div>
+  <div class="painel">
+    <h3><span>🚓</span> Estatística por VTR</h3>
+    <div class="grid" id="vtrGrid"></div>
+  </div>
+</div>
+<script>
+let unidades = [
+ "CPA NORTE (SEDE)", "6 CICOM", "13 CICOM", "15 CICOM", "18 CICOM", "26 CICOM", "27 CICOM",
+ "CPA SUL (SEDE)", "1 CICOM", "2 CICOM", "3 CICOM", "7 CICOM", "24 CICOM",
+ "CPA LESTE (SEDE)", "4 CICOM", "9 CICOM", "11 CICOM", "14 CICOM", "25 CICOM", "28 CICOM", "29 CICOM", "30 CICOM",
+ "CPA OESTE (SEDE)", "5 CICOM", "8 CICOM", "19 CICOM", "20 CICOM", "21 CICOM",
+ "CPA C. SUL/C. OESTE (SEDE)", "10 CICOM", "12 CICOM", "16 CICOM", "17 CICOM", "22 CICOM", "23 CICOM",
+ "FT", "BPTRAN", "CPTUR", "RMP", "CICLO", "ROCAM", "CHOQUE", "MARTE", "RPMON", "CIPCÃES", "COE",
+ "BPAMB", "CECOPOM", "GRAER", "BPG", "NPPM"
+];
+let vtrsDatabase = {
+  "2 CICOM": [
+    { codigo: "1337", tipo: "SEG", descricao: "" },
+    { codigo: "1099", tipo: "ORDINÁRIO", descricao: "" }
+  ],
+  "3 CICOM": [
+    { codigo: "1048", tipo: "REFORÇO", descricao: "" },
+    { codigo: "1103", tipo: "SEG", descricao: "1SGT ESCOCIO - ATÉ AS 23H" },
+    { codigo: "1318", tipo: "REFORÇO", descricao: "" },
+    { codigo: "1097", tipo: "REFORÇO", descricao: "" },
+    { codigo: "1037", tipo: "ORDINÁRIO", descricao: "CORINGA" },
+    { codigo: "1032", tipo: "ORDINÁRIO", descricao: "" },
+    { codigo: "1035", tipo: "ORDINÁRIO", descricao: "" }
+  ],
+  "7 CICOM": [
+    { codigo: "1013", tipo: "REFORÇO", descricao: "" },
+    { codigo: "1377", tipo: "SEG", descricao: "" },
+    { codigo: "1070", tipo: "ORDINÁRIO", descricao: "" }
+  ]
+};
+let empenhos = {
+  "J1": "Atividade Fim", "J2": "Atividade administrativa", "J3": "Substituição de Guarnição PM",
+  "J4": "Refeição", "J5": "Abastecimento", "J6": "Limpeza de viatura",
+  "J7": "Manutenção mecânica", "J8": "Necessidades Fisiológicas", "J9": "Deslocamento para ocorrência",
+  "J10": "Chegada no local da ocorrência", "J11": "Saída do local da ocorrência",
+  "J12": "Guarnição na base", "J15": "Operação Policial Militar"
+};
+let coresJ = {
+  "J1": "#1b5e20", "J2": "#33691e", "J3": "#f57f17", "J4": "#ff6f00",
+  "J5": "#e65100", "J6": "#bf360c", "J7": "#6a1b9a", "J8": "#4a148c",
+  "J9": "#0d47a1", "J10": "#1565c0", "J11": "#0277bd", "J12": "#00838f",
+  "J15": "#c2185b"
+};
+let registros = [];
+let contagem = {};
+let contagemUnidade = {};
+let contagemVTR = {};
+let unidadeFixa = null;
+// === IMPORTAÇÃO DE VTRs ===
+function mostrarModalImportarVTR() {
+  document.getElementById('modalImportarVTR').style.display = 'flex';
+  document.getElementById('importTextArea').value = '';
+  document.getElementById('importResult').innerHTML = '';
+}
+function fecharModalImportarVTR() {
+  document.getElementById('modalImportarVTR').style.display = 'none';
+}
+
+// ✅ FUNÇÃO CORRIGIDA PARA IMPORTAÇÃO
+function processarImportacao() {
+  const texto = document.getElementById('importTextArea').value;
+  const resultDiv = document.getElementById('importResult');
+  if (!texto.trim()) {
+    resultDiv.innerHTML = '<div class="import-result import-error"><strong>⚠️ Erro:</strong> Cole uma lista de VTRs para importar!</div>';
+    return;
+  }
+  const linhas = texto.split('\n');
+  let unidadeAtual = null;
+  let vtrsImportadas = 0;
+  let erros = [];
+
+  // Função para normalizar unidade (aceita 2 CICOM, 2º CICOM, 2. CICOM, etc.)
+  function normalizarUnidade(linha) {
+    const match = linha.trim().match(/^(\d+)[º.\s]*\s*CICOM/i);
+    if (match) {
+      return `${match[1]} CICOM`;
+    }
+    return null;
+  }
+
+  linhas.forEach((linha, index) => {
+    linha = linha.trim();
+    if (!linha) return;
+
+    // Verifica se é uma linha de unidade
+    const unidadeNormalizada = normalizarUnidade(linha);
+    if (unidadeNormalizada) {
+      unidadeAtual = unidadeNormalizada;
+      if (!unidades.includes(unidadeAtual)) {
+        unidades.push(unidadeAtual);
+        unidades.sort();
+      }
+      if (!vtrsDatabase[unidadeAtual]) {
+        vtrsDatabase[unidadeAtual] = [];
+      }
+      return;
+    }
+
+    // Verifica se é uma linha de VTR
+    if (linha.match(/VTR\s*[-\s]*\d+/i)) {
+      if (!unidadeAtual) {
+        erros.push(`Linha ${index + 1}: VTR sem unidade definida`);
+        return;
+      }
+
+      // Extrai código da VTR
+      const vtrMatch = linha.match(/VTR\s*[-\s]*(\d+)/i);
+      if (!vtrMatch) {
+        erros.push(`Linha ${index + 1}: Código de VTR inválido`);
+        return;
+      }
+      const codigo = vtrMatch[1];
+
+      // Determina o tipo de serviço
+      let tipo = "ORDINÁRIO";
+      if (linha.match(/\bSEG\b/i)) tipo = "SEG";
+      else if (linha.match(/\bREFORÇO|REFORCA|REFORCO\b/i)) tipo = "REFORÇO";
+      else if (linha.match(/\bPOG\b/i)) tipo = "POG";
+      // "ORDINARIO" sem acento também é aceito
+
+      // Extrai descrição: tudo após o tipo de serviço ou após "VTR XXX"
+      let descricao = "";
+      // Remove "VTR XXX"
+      let resto = linha.replace(/VTR\s*[-\s]*\d+\s*[-\s]*/i, '').trim();
+      // Remove "SERVIÇO DE XXX" se presente
+      const servicoMatch = resto.match(/^(?:SERVIÇO\s+DE\s+(?:SEG|REFORÇO|REFORCA|REFORCO|ORDINÁRIO|ORDINARIO|POG))\s*[-\s]*/i);
+      if (servicoMatch) {
+        descricao = resto.substring(servicoMatch[0].length).trim();
+      } else {
+        // Se não tiver "SERVIÇO DE", usa o resto como descrição, mas remove se for só o tipo
+        descricao = resto;
+        if (descricao.match(/^(SEG|REFORÇO|REFORCA|REFORCO|ORDINÁRIO|ORDINARIO|POG)$/i)) {
+          descricao = "";
+        }
+      }
+      descricao = descricao.replace(/^[-\s]+|[-\s]+$/g, '');
+
+      // Evita duplicidade
+      const existe = vtrsDatabase[unidadeAtual].find(v => v.codigo === codigo);
+      if (!existe) {
+        vtrsDatabase[unidadeAtual].push({ codigo, tipo, descricao });
+        vtrsImportadas++;
+      }
+      return;
+    }
+
+    // Linha não reconhecida
+    erros.push(`Linha ${index + 1}: formato não reconhecido`);
+  });
+
+  if (vtrsImportadas > 0) {
+    salvarDados();
+    resultDiv.innerHTML = `
+      <div class="import-result">
+        <strong>✅ Sucesso!</strong><br>
+        ${vtrsImportadas} VTR(s) importada(s) com sucesso!
+        ${erros.length > 0 ? '<br><br><strong>⚠️ Avisos:</strong><br>' + erros.join('<br>') : ''}
+      </div>
+    `;
+    setTimeout(() => {
+      fecharModalImportarVTR();
+      alert(`${vtrsImportadas} VTR(s) importada(s) com sucesso!`);
+    }, 2000);
+  } else {
+    resultDiv.innerHTML = `
+      <div class="import-result import-error">
+        <strong>⚠️ Nenhuma VTR importada</strong><br>
+        Verifique o formato da lista.<br>
+        <strong>Formato esperado:</strong><br>
+        <code>2 CICOM</code><br>
+        <code>VTR 1337 - SERVIÇO DE SEG</code><br>
+        <code>VTR 1099 - SERVIÇO DE ORDINARIO - FAÇO A DIGITAÇÃO DESSE JEITO</code>
+        ${erros.length > 0 ? '<br><br><strong>Erros:</strong><br>' + erros.join('<br>') : ''}
+      </div>
+    `;
+  }
+}
+
+// === GERENCIAMENTO DE VTRs ===
+function mostrarModalGerenciarVTR() {
+  const modal = document.getElementById('modalGerenciarVTR');
+  const select = document.getElementById('selectUnidadeVTR');
+  select.innerHTML = '<option value="">Escolha uma unidade...</option>';
+  unidades.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u;
+    opt.text = u;
+    select.appendChild(opt);
+  });
+  document.getElementById('addVTRForm').style.display = 'none';
+  modal.style.display = 'flex';
+}
+function fecharModalGerenciarVTR() {
+  document.getElementById('modalGerenciarVTR').style.display = 'none';
+  document.getElementById('novoVTRCodigo').value = '';
+  document.getElementById('novoVTRDescricao').value = '';
+}
+function carregarVTRsUnidade() {
+  const unidade = document.getElementById('selectUnidadeVTR').value;
+  if (!unidade) {
+    document.getElementById('addVTRForm').style.display = 'none';
+    return;
+  }
+  document.getElementById('addVTRForm').style.display = 'block';
+  if (!vtrsDatabase[unidade]) {
+    vtrsDatabase[unidade] = [];
+  }
+  const lista = document.getElementById('listaVTRs');
+  lista.innerHTML = '';
+  if (vtrsDatabase[unidade].length === 0) {
+    lista.innerHTML = '<p style="text-align:center; padding:20px; color:#999;">Nenhuma VTR cadastrada</p>';
+    return;
+  }
+  vtrsDatabase[unidade].forEach((vtr, index) => {
+    const item = document.createElement('div');
+    item.className = 'vtr-item';
+    const descTexto = vtr.descricao ? ` - ${vtr.descricao}` : '';
+    item.innerHTML = `
+      <div class="vtr-info">
+        <strong>VTR ${vtr.codigo}</strong>
+        <small>SERVIÇO DE ${vtr.tipo}${descTexto}</small>
+      </div>
+      <div>
+        <button class="delete-btn btn-small" onclick="editarVTR(${index})">✏️</button>
+        <button class="delete-btn btn-small" onclick="removerVTR(${index})">🗑️</button>
+      </div>
+    `;
+    lista.appendChild(item);
+  });
+}
+function adicionarVTR() {
+  const unidade = document.getElementById('selectUnidadeVTR').value;
+  const codigo = document.getElementById('novoVTRCodigo').value.trim();
+  const tipo = document.getElementById('novoVTRTipo').value;
+  const descricao = document.getElementById('novoVTRDescricao').value.trim().toUpperCase();
+  if (!unidade) {
+    alert('Selecione uma unidade!');
+    return;
+  }
+  if (!codigo) {
+    alert('Digite o código da VTR!');
+    return;
+  }
+  if (!vtrsDatabase[unidade]) {
+    vtrsDatabase[unidade] = [];
+  }
+  const existe = vtrsDatabase[unidade].find(v => v.codigo === codigo);
+  if (existe) {
+    alert('Já existe uma VTR com este código nesta unidade!');
+    return;
+  }
+  vtrsDatabase[unidade].push({ codigo, tipo, descricao });
+  document.getElementById('novoVTRCodigo').value = '';
+  document.getElementById('novoVTRDescricao').value = '';
+  carregarVTRsUnidade();
+  salvarDados();
+  alert(`VTR ${codigo} adicionada com sucesso!`);
+}
+function editarVTR(index) {
+  const unidade = document.getElementById('selectUnidadeVTR').value;
+  const vtr = vtrsDatabase[unidade][index];
+  const novoCodigo = prompt('Código da VTR:', vtr.codigo);
+  if (novoCodigo === null) return;
+  const novoTipo = prompt('Tipo de Serviço (ORDINÁRIO, SEG, REFORÇO, POG):', vtr.tipo);
+  if (novoTipo === null) return;
+  const novaDescricao = prompt('Descrição adicional:', vtr.descricao);
+  if (novaDescricao === null) return;
+  vtrsDatabase[unidade][index] = {
+    codigo: novoCodigo.trim(),
+    tipo: novoTipo.trim().toUpperCase(),
+    descricao: novaDescricao.trim().toUpperCase()
+  };
+  carregarVTRsUnidade();
+  salvarDados();
+}
+function removerVTR(index) {
+  const unidade = document.getElementById('selectUnidadeVTR').value;
+  const vtr = vtrsDatabase[unidade][index];
+  if (confirm(`Remover VTR ${vtr.codigo}?`)) {
+    vtrsDatabase[unidade].splice(index, 1);
+    carregarVTRsUnidade();
+    salvarDados();
+  }
+}
+// === REDIMENSIONAMENTO DE COLUNAS ===
+function setupColumnResize() {
+  const table = document.getElementById('empenhoTable');
+  const cols = table.querySelectorAll('th');
+  cols.forEach((col, index) => {
+    const resizer = col.querySelector('.resizer');
+    if (!resizer) return;
+    let startX, startWidth;
+    resizer.addEventListener('mousedown', (e) => {
+      startX = e.pageX;
+      startWidth = col.offsetWidth;
+      const mouseMoveHandler = (e) => {
+        const diff = e.pageX - startX;
+        const newWidth = Math.max(50, startWidth + diff);
+        col.style.width = newWidth + 'px';
+        const tbody = table.querySelector('tbody');
+        const rows = tbody.querySelectorAll('tr');
+        rows.forEach(row => {
+          if (row.cells[index]) {
+            row.cells[index].style.width = newWidth + 'px';
+          }
+        });
+      };
+      const mouseUpHandler = () => {
+        document.removeEventListener('mousemove', mouseMoveHandler);
+        document.removeEventListener('mouseup', mouseUpHandler);
+      };
+      document.addEventListener('mousemove', mouseMoveHandler);
+      document.addEventListener('mouseup', mouseUpHandler);
+      e.preventDefault();
+    });
+  });
+}
+// === AUTOCOMPLETE VTR ===
+function createVTRInput(container, unidade, currentValue, onChange) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'vtr-input-container';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = 'Código VTR';
+  input.value = currentValue || '';
+  const suggestions = document.createElement('div');
+  suggestions.className = 'vtr-suggestions';
+  suggestions.style.display = 'none';
+  input.addEventListener('input', (e) => {
+    const value = e.target.value.toUpperCase();
+    onChange(value);
+    if (value.length === 0) {
+      suggestions.style.display = 'none';
+      return;
+    }
+    const unidadeVTRs = vtrsDatabase[unidade] || [];
+    const filtered = unidadeVTRs.filter(vtr => 
+      vtr.codigo.includes(value)
+    );
+    if (filtered.length === 0) {
+      suggestions.style.display = 'none';
+      return;
+    }
+    suggestions.innerHTML = '';
+    filtered.forEach(vtr => {
+      const item = document.createElement('div');
+      item.className = 'vtr-suggestion-item';
+      const descTexto = vtr.descricao ? ` - ${vtr.descricao}` : '';
+      item.innerHTML = `<strong>VTR ${vtr.codigo}</strong> - ${vtr.tipo}${descTexto}`;
+      item.addEventListener('click', () => {
+        input.value = vtr.codigo;
+        onChange(vtr.codigo);
+        suggestions.style.display = 'none';
+      });
+      suggestions.appendChild(item);
+    });
+    suggestions.style.display = 'block';
+  });
+  input.addEventListener('blur', () => {
+    setTimeout(() => suggestions.style.display = 'none', 200);
+  });
+  input.addEventListener('focus', () => {
+    if (input.value && suggestions.children.length > 0) {
+      suggestions.style.display = 'block';
+    }
+  });
+  wrapper.appendChild(input);
+  wrapper.appendChild(suggestions);
+  container.appendChild(wrapper);
+  return input;
+}
+// === PERSISTÊNCIA ===
+function salvarDados() {
+  localStorage.setItem('vtr_unidades', JSON.stringify(unidades));
+  localStorage.setItem('vtr_empenhos', JSON.stringify(empenhos));
+  localStorage.setItem('vtr_coresJ', JSON.stringify(coresJ));
+  localStorage.setItem('vtr_registros', JSON.stringify(registros));
+  localStorage.setItem('vtr_unidadeFixa', unidadeFixa);
+  localStorage.setItem('vtr_vtrsDatabase', JSON.stringify(vtrsDatabase));
+}
+function carregarDados() {
+  const savedUnidades = localStorage.getItem('vtr_unidades');
+  const savedEmpenhos = localStorage.getItem('vtr_empenhos');
+  const savedCoresJ = localStorage.getItem('vtr_coresJ');
+  const savedRegistros = localStorage.getItem('vtr_registros');
+  const savedUnidadeFixa = localStorage.getItem('vtr_unidadeFixa');
+  const savedVTRsDB = localStorage.getItem('vtr_vtrsDatabase');
+  if (savedUnidades) unidades = JSON.parse(savedUnidades);
+  if (savedEmpenhos) empenhos = JSON.parse(savedEmpenhos);
+  if (savedCoresJ) coresJ = JSON.parse(savedCoresJ);
+  if (savedUnidadeFixa !== 'null') unidadeFixa = savedUnidadeFixa;
+  if (savedVTRsDB) vtrsDatabase = JSON.parse(savedVTRsDB);
+  for (let key in empenhos) contagem[key] = 0;
+  unidades.forEach(u => contagemUnidade[u] = { total: 0, empenhos: {}, vtrs: [], protocolos: [], naturezas: [] });
+  if (savedRegistros) {
+    registros = JSON.parse(savedRegistros);
+    registros.forEach(r => {
+        if (r.horaInicio) r.horaInicio = formatarDataParaCalculo(r.horaInicio);
+        if (r.horaFim) r.horaFim = formatarDataParaCalculo(r.horaFim);
+    });
+    reconstruirTabelaEContagens();
+  }
+}
+function formatarDataParaExibicao(dataString) {
+    if (!dataString) return '';
+    try {
+        const d = new Date(dataString);
+        const datePart = d.toLocaleDateString('pt-BR'); 
+        const timePart = d.toLocaleTimeString('pt-BR', { hour12: false });
+        return `${datePart} ${timePart}`;
+    } catch (e) {
+        return dataString;
+    }
+}
+function formatarDataParaCalculo(dataExibicao) {
+    if (!dataExibicao || dataExibicao.includes('/')) {
+        const parts = dataExibicao.split(' ');
+        if (parts.length === 2) {
+            const dateParts = parts[0].split('/');
+            if (dateParts.length === 3) {
+                return `${dateParts[2]}-${dateParts[1]}-${dateParts[0]} ${parts[1]}`;
+            }
+        }
+    }
+    return dataExibicao;
+}
+function calcularDuracao(inicio, fim) {
+  if (!inicio || !fim) return '-';
+  const d1 = new Date(formatarDataParaCalculo(inicio));
+  const d2 = new Date(formatarDataParaCalculo(fim));
+  const diff = Math.abs(d2 - d1) / 1000 / 60;
+  const horas = Math.floor(diff / 60);
+  const mins = Math.floor(diff % 60);
+  return `${horas}h ${mins}m`;
+}
+function calcularTempoDecorrido(inicio) {
+  if (!inicio) return '-';
+  const d1 = new Date(formatarDataParaCalculo(inicio));
+  const agora = new Date();
+  const diff = Math.abs(agora - d1) / 1000 / 60;
+  const horas = Math.floor(diff / 60);
+  const mins = Math.floor(diff % 60);
+  return `${horas}h ${mins}m`;
+}
+setInterval(() => {
+  const tbody = document.getElementById('empenhoTable').getElementsByTagName('tbody')[0];
+  for (let i = 0; i < tbody.rows.length; i++) {
+    const row = tbody.rows[i];
+    const registro = registros[i];
+    if (registro && registro.horaInicio && !registro.horaFim) {
+      row.cells[6].innerText = calcularTempoDecorrido(registro.horaInicio);
+    }
+  }
+}, 10000);
+function reconstruirTabelaEContagens() {
+  const tbody = document.getElementById('empenhoTable').getElementsByTagName('tbody')[0];
+  tbody.innerHTML = '';
+  for (let key in contagem) contagem[key] = 0;
+  unidades.forEach(u => contagemUnidade[u] = { total: 0, empenhos: {}, vtrs: [], protocolos: [], naturezas: [] });
+  contagemVTR = {};
+  registros.forEach((registro, index) => {
+    if (registro.ultimoJ && contagem[registro.ultimoJ] !== undefined) {
+      contagem[registro.ultimoJ]++;
+      const unidade = registro.unidade;
+      const vtr = registro.vtr;
+      const jCode = registro.ultimoJ;
+      if (unidade && contagemUnidade[unidade]) {
+        contagemUnidade[unidade].total++;
+        if (!contagemUnidade[unidade].empenhos[jCode]) contagemUnidade[unidade].empenhos[jCode] = 0;
+        contagemUnidade[unidade].empenhos[jCode]++;
+        if (vtr && !contagemUnidade[unidade].vtrs.includes(vtr)) {
+            contagemUnidade[unidade].vtrs.push(vtr);
+        }
+        if (registro.protocolo) {
+            let protStr = `${jCode}-${registro.protocolo}`;
+            if (!contagemUnidade[unidade].protocolos.includes(protStr)) {
+                contagemUnidade[unidade].protocolos.push(protStr);
+            }
+        }
+        if (registro.natureza) {
+            let natStr = `${jCode}-${registro.natureza}`;
+            if (!contagemUnidade[unidade].naturezas.includes(natStr)) {
+                contagemUnidade[unidade].naturezas.push(natStr);
+            }
+        }
+      }
+      if (vtr) {
+        if (!contagemVTR[vtr]) {
+          contagemVTR[vtr] = { total: 0, empenhos: {}, unidade: unidade };
+        }
+        contagemVTR[vtr].total++;
+        if (!contagemVTR[vtr].empenhos[jCode]) contagemVTR[vtr].empenhos[jCode] = 0;
+        contagemVTR[vtr].empenhos[jCode]++;
+      }
+    }
+    recreateRow(registro, index);
+  });
+  inicializarFiltros();
+  atualizarEstatisticas();
+  aplicarFiltros();
+  atualizarPainel();
+  atualizarUnidadeGrid();
+  atualizarVTRGrid();
+}
+function getTipoServico(unidade, codigoVtr) {
+  if (!vtrsDatabase[unidade]) return '';
+  const vtr = vtrsDatabase[unidade].find(v => v.codigo === codigoVtr);
+  return vtr ? vtr.tipo : '';
+}
+function recreateRow(registro, index) {
+  let table = document.getElementById("empenhoTable").getElementsByTagName("tbody")[0];
+  let newRow = table.insertRow();
+  for (let i = 0; i <= 11; i++) newRow.insertCell(i);
+  // 0. Unidade
+  let selectUnidade = document.createElement("select");
+  selectUnidade.innerHTML = '<option value="">Selecione...</option>';
+  unidades.forEach(u => {
+    let option = document.createElement("option");
+    option.value = u; option.text = u;
+    selectUnidade.appendChild(option);
+  });
+  selectUnidade.value = registro.unidade;
+  selectUnidade.onchange = () => { 
+    registros[index].unidade = selectUnidade.value; 
+    if (!unidadeFixa && selectUnidade.value) unidadeFixa = selectUnidade.value;
+    // Atualiza tipo de serviço ao mudar unidade
+    const tipoServico = getTipoServico(selectUnidade.value, registros[index].vtr);
+    registros[index].tipoServico = tipoServico;
+    newRow.cells[2].innerText = tipoServico;
+    // Recria o input VTR com nova unidade
+    newRow.cells[1].innerHTML = '';
+    createVTRInput(newRow.cells[1], selectUnidade.value, registros[index].vtr, (value) => {
+      registros[index].vtr = value;
+      const tipo = getTipoServico(selectUnidade.value, value);
+      registros[index].tipoServico = tipo;
+      newRow.cells[2].innerText = tipo;
+      salvarDados();
+      atualizarEstatisticas();
+      reconstruirTabelaEContagens();
+    });
+    salvarDados();
+    reconstruirTabelaEContagens();
+  };
+  newRow.cells[0].appendChild(selectUnidade);
+  // 1. VTR
+  createVTRInput(newRow.cells[1], registro.unidade, registro.vtr, (value) => {
+    registros[index].vtr = value;
+    const tipo = getTipoServico(registro.unidade, value);
+    registros[index].tipoServico = tipo;
+    newRow.cells[2].innerText = tipo;
+    salvarDados();
+    atualizarEstatisticas();
+    reconstruirTabelaEContagens();
+  });
+  // 2. Tipo de Serviço (automático)
+  newRow.cells[2].innerText = registro.tipoServico || getTipoServico(registro.unidade, registro.vtr) || '-';
+  newRow.cells[2].style.fontWeight = 'bold';
+  newRow.cells[2].style.color = '#1976d2';
+  // 3. Empenho
+  let selectEmpenho = document.createElement("select");
+  for (let key in empenhos) {
+    let option = document.createElement("option");
+    option.value = key; option.text = `${key} - ${empenhos[key]}`;
+    selectEmpenho.appendChild(option);
+  }
+  selectEmpenho.value = registro.ultimoJ || 'J1'; 
+  newRow.cells[3].appendChild(selectEmpenho);
+  let inputProtocolo = document.createElement("input");
+  inputProtocolo.placeholder = "Nº Protocolo";
+  inputProtocolo.value = registro.protocolo || "";
+  let inputNatureza = document.createElement("input");
+  inputNatureza.placeholder = "Natureza";
+  inputNatureza.value = registro.natureza || "";
+  selectEmpenho.addEventListener("change", function() {
+    handleEmpenhoChange(newRow, index, selectUnidade, inputProtocolo, inputNatureza);
+  });
+  // 4-8. Horários e contadores
+  newRow.cells[4].innerText = formatarDataParaExibicao(registro.horaInicio);
+  newRow.cells[5].innerText = formatarDataParaExibicao(registro.horaFim);
+  newRow.cells[6].innerText = registro.horaFim ? "-" : calcularTempoDecorrido(registro.horaInicio);
+  newRow.cells[7].innerText = calcularDuracao(registro.horaInicio, registro.horaFim);
+  newRow.cells[8].innerText = registro.ultimoJ || 'J1';
+  // 9-10. Protocolo e Natureza
+  inputProtocolo.oninput = () => { 
+    registros[index].protocolo = inputProtocolo.value.toUpperCase(); 
+    salvarDados(); 
+  };
+  newRow.cells[9].appendChild(inputProtocolo);
+  inputNatureza.oninput = () => { 
+    registros[index].natureza = inputNatureza.value.toUpperCase(); 
+    salvarDados(); 
+  };
+  newRow.cells[10].appendChild(inputNatureza);
+  // 11. Ações
+  let deleteBtn = document.createElement("button");
+  deleteBtn.className = "delete-btn";
+  deleteBtn.textContent = "🗑️";
+  deleteBtn.onclick = () => removerLinha(deleteBtn);
+  newRow.cells[11].appendChild(deleteBtn);
+}
+function handleEmpenhoChange(row, index, selectUnidade, inputProtocolo, inputNatureza) {
+    const now = new Date();
+    const dataHoraCalculo = now.toISOString();
+    const newJ = row.cells[3].querySelector('select').value;
+    if (!registros[index].horaInicio || registros[index].horaFim) {
+      registros[index].horaInicio = dataHoraCalculo;
+      registros[index].horaFim = '';
+      row.cells[4].innerText = formatarDataParaExibicao(dataHoraCalculo);
+      row.cells[5].innerText = "";
+      row.cells[6].innerText = calcularTempoDecorrido(dataHoraCalculo);
+      row.cells[7].innerText = "-";
+    } else {
+      registros[index].horaFim = dataHoraCalculo;
+      row.cells[5].innerText = formatarDataParaExibicao(dataHoraCalculo);
+      row.cells[6].innerText = "-";
+      row.cells[7].innerText = calcularDuracao(registros[index].horaInicio, dataHoraCalculo);
+    }
+    registros[index].ultimoJ = newJ;
+    row.cells[8].innerText = newJ;
+    registros[index].unidade = selectUnidade.value;
+    // Pega o valor do VTR
+    const vtrWrapper = row.cells[1].querySelector('.vtr-input-container');
+    const vtrInputElement = vtrWrapper ? vtrWrapper.querySelector('input') : null;
+    registros[index].vtr = vtrInputElement ? vtrInputElement.value.trim().toUpperCase() : '';
+    // Atualiza tipo de serviço
+    registros[index].tipoServico = getTipoServico(registros[index].unidade, registros[index].vtr);
+    registros[index].protocolo = inputProtocolo.value.trim().toUpperCase();
+    registros[index].natureza = inputNatureza.value.trim().toUpperCase();
+    reconstruirTabelaEContagens(); 
+    salvarDados();
+}
+function atualizarEstatisticas() {
+  const vtrsUnicas = new Set();
+  const unidadesAtivas = new Set();
+  registros.forEach(r => {
+    if (r.vtr) vtrsUnicas.add(r.vtr);
+    if (r.unidade) unidadesAtivas.add(r.unidade);
+  });
+  document.getElementById('totalRegistros').textContent = registros.length;
+  document.getElementById('totalVtrs').textContent = vtrsUnicas.size;
+  document.getElementById('totalUnidades').textContent = unidadesAtivas.size;
+}
+function atualizarPainel() {
+  const grid = document.getElementById("contagemGrid");
+  grid.innerHTML = "";
+  for (let key in empenhos) {
+    let card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div style="font-size:16px;margin-bottom:5px">${key}</div>
+      <div style="font-size:12px;opacity:0.8;margin-bottom:8px">${empenhos[key]}</div>
+      <div style="font-size:28px;font-weight:bold;color:#1976d2">${contagem[key] || 0}</div>
+    `;
+    grid.appendChild(card);
+  }
+}
+function atualizarUnidadeGrid() {
+  const grid = document.getElementById("unidadeGrid");
+  grid.innerHTML = "";
+  for (let unidade in contagemUnidade) {
+    if (contagemUnidade[unidade].total > 0) {
+      let card = document.createElement("div");
+      card.className = "card card-unidade";
+      let listaEmpenhos = "";
+      for (let e in contagemUnidade[unidade].empenhos) {
+        const protocolosDoEmpenho = contagemUnidade[unidade].protocolos
+          .filter(p => p.startsWith(e + '-'))
+          .map(p => p.split('-')[1])
+          .filter(p => p);
+        const naturezasDoEmpenho = contagemUnidade[unidade].naturezas
+          .filter(n => n.startsWith(e + '-'))
+          .map(n => n.split('-')[1])
+          .filter(n => n);
+        let detalhes = '';
+        if (protocolosDoEmpenho.length > 0 || naturezasDoEmpenho.length > 0) {
+          const protUnicos = [...new Set(protocolosDoEmpenho)].join(', ');
+          const natUnicas = [...new Set(naturezasDoEmpenho)].join(', ');
+          detalhes = '<br><small style="font-size:0.75em; line-height:1.2; display:block; margin-top:3px;">';
+          if (protUnicos) {
+            detalhes += '📋 P: ' + protUnicos;
+          }
+          if (natUnicas) {
+            if (protUnicos) detalhes += '<br>';
+            detalhes += '📝 N: ' + natUnicas;
+          }
+          detalhes += '</small>';
+        }
+        listaEmpenhos += `<span class="tag" style="background:${coresJ[e] || '#607d8b'}; display:block; margin-bottom: 5px;">${e} (${contagemUnidade[unidade].empenhos[e]})${detalhes}</span> `;
+      }
+      let listaVTRs = contagemUnidade[unidade].vtrs.map(v => 
+        `<span class="tag" style="background:#64b5f6">${v}</span>`
+      ).join(" ");
+      card.innerHTML = `
+        <strong style="font-size:16px;color:#1976d2;margin-bottom:8px;display:block">${unidade}</strong>
+        <div style="font-size:14px;margin-bottom:5px">Total de Registros: <strong>${contagemUnidade[unidade].total}</strong></div>
+        <div class="section-title">Empenhos:</div>
+        <div style="margin:5px 0">${listaEmpenhos || '<em>Nenhum</em>'}</div>
+        <div class="section-title">VTRs:</div>
+        <div style="margin:5px 0">${listaVTRs || '<em>Nenhuma</em>'}</div>
+      `;
+      grid.appendChild(card);
+    }
+  }
+}
+function atualizarVTRGrid() {
+  const grid = document.getElementById("vtrGrid");
+  grid.innerHTML = "";
+  for (let vtr in contagemVTR) {
+    if (contagemVTR[vtr].total > 0) {
+      let card = document.createElement("div");
+      card.className = "card card-unidade";
+      let listaEmpenhos = "";
+      for (let e in contagemVTR[vtr].empenhos) {
+        listaEmpenhos += `<span class="tag" style="background:${coresJ[e] || '#607d8b'}">${e} (${contagemVTR[vtr].empenhos[e]})</span> `;
+      }
+      card.innerHTML = `
+        <strong style="font-size:16px;color:#1976d2;margin-bottom:8px;display:block">🚓 ${vtr}</strong>
+        <div style="font-size:14px;margin-bottom:5px">Total de Empenhos: <strong>${contagemVTR[vtr].total}</strong></div>
+        <div class="section-title">Empenhos Registrados:</div>
+        <div style="margin:5px 0">${listaEmpenhos || '<em>Nenhum</em>'}</div>
+        <div class="section-title">Unidade:</div>
+        <div style="margin:5px 0"><span class="tag" style="background:#ff9800">${contagemVTR[vtr].unidade || 'N/A'}</span></div>
+      `;
+      grid.appendChild(card);
+    }
+  }
+}
+function removerLinha(btn) {
+  const row = btn.closest('tr');
+  const index = row.rowIndex - 1;
+  if (confirm('Deseja realmente remover este registro?')) {
+    registros.splice(index, 1);
+    row.remove();
+    reconstruirTabelaEContagens();
+    salvarDados();
+  }
+}
+function addRow() {
+  const newRowData = {
+    unidade: unidadeFixa || '',
+    vtr: '',
+    tipoServico: '',
+    ultimoJ: 'J1',
+    horaInicio: '',
+    horaFim: '',
+    protocolo: '',
+    natureza: ''
+  };
+  registros.push(newRowData);
+  const index = registros.length - 1;
+  recreateRow(newRowData, index);
+  if (unidadeFixa) {
+    const tableRow = document.getElementById("empenhoTable").getElementsByTagName("tbody")[0].rows[index];
+    tableRow.cells[0].querySelector('select').value = unidadeFixa;
+    registros[index].unidade = unidadeFixa;
+  }
+  salvarDados();
+  atualizarEstatisticas();
+}
+function mostrarModalUnidade() { document.getElementById('modalUnidade').style.display = 'flex'; }
+function fecharModalUnidade() { document.getElementById('modalUnidade').style.display = 'none'; document.getElementById('novaUnidade').value = ''; }
+function adicionarUnidade() {
+  const novaUnidade = document.getElementById('novaUnidade').value.trim().toUpperCase();
+  if (novaUnidade && !unidades.includes(novaUnidade)) {
+    unidades.push(novaUnidade);
+    unidades.sort();
+    contagemUnidade[novaUnidade] = { total: 0, empenhos: {}, vtrs: [], protocolos: [], naturezas: [] };
+    salvarDados();
+    inicializarFiltros();
+    alert(`Unidade "${novaUnidade}" adicionada com sucesso!`);
+    fecharModalUnidade();
+    reconstruirTabelaEContagens(); 
+  } else if (unidades.includes(novaUnidade)) { alert('Esta unidade já existe!'); } else { alert('Digite o nome da unidade!'); }
+}
+function mostrarModalEmpenho() { document.getElementById('modalEmpenho').style.display = 'flex'; }
+function fecharModalEmpenho() { document.getElementById('modalEmpenho').style.display = 'none'; document.getElementById('novoEmpenhoCodigo').value = ''; document.getElementById('novoEmpenhoDescricao').value = ''; document.getElementById('novoEmpenhoColor').value = '#1976d2'; }
+function adicionarEmpenho() {
+  const codigo = document.getElementById('novoEmpenhoCodigo').value.trim().toUpperCase();
+  const descricao = document.getElementById('novoEmpenhoDescricao').value.trim();
+  const cor = document.getElementById('novoEmpenhoColor').value;
+  if (codigo && descricao && !empenhos[codigo]) {
+    empenhos[codigo] = descricao;
+    coresJ[codigo] = cor;
+    contagem[codigo] = 0;
+    salvarDados();
+    inicializarFiltros();
+    alert(`Empenho "${codigo} - ${descricao}" adicionado com sucesso!`);
+    fecharModalEmpenho();
+    reconstruirTabelaEContagens();
+  } else if (empenhos[codigo]) { alert('Este código de empenho já existe!'); } else { alert('Preencha todos os campos!'); }
+}
+function inicializarFiltros() {
+  const filtroUnidade = document.getElementById('filtroUnidade');
+  const filtroEmpenho = document.getElementById('filtroEmpenho');
+  filtroUnidade.innerHTML = '<option value="">Todas as Unidades</option>';
+  unidades.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u; opt.text = u;
+    filtroUnidade.appendChild(opt);
+  });
+  filtroEmpenho.innerHTML = '<option value="">Todos os Empenhos</option>';
+  for (let key in empenhos) {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.text = `${key} - ${empenhos[key]}`;
+    filtroEmpenho.appendChild(opt);
+  }
+}
+function aplicarFiltros() {
+  const filtroU = document.getElementById('filtroUnidade').value;
+  const filtroE = document.getElementById('filtroEmpenho').value;
+  const tbody = document.getElementById('empenhoTable').getElementsByTagName('tbody')[0];
+  for (let i = 0; i < tbody.rows.length; i++) {
+    const row = tbody.rows[i];
+    const registro = registros[i];
+    const unidade = registro.unidade;
+    const empenho = registro.ultimoJ;
+    let mostrar = true;
+    if (filtroU && unidade !== filtroU) mostrar = false;
+    if (filtroE && empenho !== filtroE) mostrar = false;
+    row.style.display = mostrar ? '' : 'none';
+  }
+}
+function limparFiltros() {
+  document.getElementById('filtroUnidade').value = '';
+  document.getElementById('filtroEmpenho').value = '';
+  aplicarFiltros();
+}
+function exportarDados() {
+    let csvContent = "text/csv;charset=utf-8,\uFEFF";
+    csvContent += "Unidade;VTR;Tipo Serviço;Empenho;Horário Início;Horário Fim;Duração Total;Protocolo;Natureza\n";
+    registros.forEach(r => {
+        const row = [
+            r.unidade || '',
+            r.vtr || '',
+            r.tipoServico || '',
+            `${r.ultimoJ} - ${empenhos[r.ultimoJ]}` || '',
+            formatarDataParaExibicao(r.horaInicio) || '',
+            formatarDataParaExibicao(r.horaFim) || '',
+            calcularDuracao(r.horaInicio, r.horaFim) || '',
+            r.protocolo || '',
+            r.natureza || ''
+        ].join(";");
+        csvContent += row + "\n";
+    });
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `EmpenhoVTR_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+function limparTudo() {
+  if (confirm('ATENÇÃO: Isso irá apagar *TODOS* os dados, incluindo unidades e empenhos customizados, e não poderá ser desfeito. Deseja continuar?')) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+carregarDados();
+setupColumnResize();
+</script>
+</body>
+</html>
